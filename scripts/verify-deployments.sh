@@ -30,22 +30,24 @@ verify_one() {
   echo "  Factory: ${factory:-none}"
   echo "============================================================"
 
+  sleep 3
+
   case "$chain_id" in
     4663)
-      # Clear ETHERSCAN_API_KEY when calling Sourcify/Blockscout so it is never forwarded to third-party verifiers.
+      # Clear ETHERSCAN_API_KEY when calling Sourcify so it is never forwarded to third-party verifiers.
       # Blockscout on Robinhood Chain mirrors Sourcify exact-match verifications automatically.
       echo "-> Sourcify verification (Robinhood Chain — surfaced on Blockscout)..."
       if [[ -n "$factory" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$factory" "script/DeployV8(slv).s.sol:HookFactoryV8" \
-          --chain-id 4663 --verifier sourcify || true
+          --chain-id 4663 --verifier sourcify --retries 10 --delay 5 --watch || true
       fi
       if [[ -n "$hook" && -n "$args" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$hook" "src/dynamic-fee(slv-V8).sol:VolatilityGuardHookV8" \
-          --chain-id 4663 --constructor-args "$args" --verifier sourcify || true
+          --chain-id 4663 --constructor-args "$args" --verifier sourcify --retries 10 --delay 5 --watch || true
       fi
       if [[ -n "$lens" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$lens" "src/DynamicFeeLens.sol:DynamicFeeLens" \
-          --chain-id 4663 --verifier sourcify || true
+          --chain-id 4663 --verifier sourcify --retries 10 --delay 5 --watch || true
       fi
       ;;
     46630)
@@ -53,32 +55,32 @@ verify_one() {
       if [[ -n "$factory" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$factory" "script/DeployV8(slv).s.sol:HookFactoryV8" \
           --chain-id 46630 --verifier blockscout \
-          --verifier-url "https://explorer.testnet.chain.robinhood.com/api/" --watch || true
+          --verifier-url "https://explorer.testnet.chain.robinhood.com/api/" --retries 10 --delay 5 --watch || true
       fi
       if [[ -n "$hook" && -n "$args" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$hook" "src/dynamic-fee(slv-V8).sol:VolatilityGuardHookV8" \
           --chain-id 46630 --constructor-args "$args" --verifier blockscout \
-          --verifier-url "https://explorer.testnet.chain.robinhood.com/api/" --watch || true
+          --verifier-url "https://explorer.testnet.chain.robinhood.com/api/" --retries 10 --delay 5 --watch || true
         ETHERSCAN_API_KEY="" forge verify-contract "$hook" "src/dynamic-fee(slv-V8).sol:VolatilityGuardHookV8" \
-          --chain-id 46630 --constructor-args "$args" --verifier sourcify || true
+          --chain-id 46630 --constructor-args "$args" --verifier sourcify --retries 5 --delay 5 --watch || true
       fi
       if [[ -n "$lens" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$lens" "src/DynamicFeeLens.sol:DynamicFeeLens" \
           --chain-id 46630 --verifier blockscout \
-          --verifier-url "https://explorer.testnet.chain.robinhood.com/api/" --watch || true
+          --verifier-url "https://explorer.testnet.chain.robinhood.com/api/" --retries 10 --delay 5 --watch || true
         ETHERSCAN_API_KEY="" forge verify-contract "$lens" "src/DynamicFeeLens.sol:DynamicFeeLens" \
-          --chain-id 46630 --verifier sourcify || true
+          --chain-id 46630 --verifier sourcify --retries 5 --delay 5 --watch || true
       fi
       ;;
     8453|42161|84532|421614|1)
       echo "-> Sourcify verification..."
       if [[ -n "$hook" && -n "$args" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$hook" "src/dynamic-fee(slv-V8).sol:VolatilityGuardHookV8" \
-          --chain-id "$chain_id" --constructor-args "$args" --verifier sourcify || true
+          --chain-id "$chain_id" --constructor-args "$args" --verifier sourcify --retries 10 --delay 5 --watch || true
       fi
       if [[ -n "$lens" ]]; then
         ETHERSCAN_API_KEY="" forge verify-contract "$lens" "src/DynamicFeeLens.sol:DynamicFeeLens" \
-          --chain-id "$chain_id" --verifier sourcify || true
+          --chain-id "$chain_id" --verifier sourcify --retries 10 --delay 5 --watch || true
       fi
       if [[ -n "${ETHERSCAN_API_KEY:-}" ]]; then
         echo "-> Etherscan v2 explorer verification (--retries 15 --delay 10)..."

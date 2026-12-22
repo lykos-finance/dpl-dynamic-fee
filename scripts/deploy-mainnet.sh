@@ -18,16 +18,24 @@ EXPECTED_TREASURY="0xE31CaA17A5cc711E2f800c536B52bcd789b46717"
 KEYSTORE_ACCOUNT="${KEYSTORE_ACCOUNT:-lf-dplr}"
 PASS_FILE=""
 AUTH_MODE=""
+AUTO_YES="false"
 
 cleanup() {
   if [[ -n "$PASS_FILE" && -f "$PASS_FILE" ]]; then
     rm -f "$PASS_FILE"
   fi
-  unset KS_PASS RAW_PK PRIVATE_KEY || true
+  unset SECRET_INPUT KS_PASS RAW_PK PRIVATE_KEY || true
 }
 trap cleanup EXIT INT TERM
 
-TARGETS=("$@")
+TARGETS=()
+for arg in "$@"; do
+  case "$arg" in
+    -y|--yes) AUTO_YES="true" ;;
+    *)        TARGETS+=("$arg") ;;
+  esac
+done
+
 if [[ ${#TARGETS[@]} -eq 0 ]]; then
   TARGETS=("robinhood" "base" "arbitrum")
 fi
@@ -65,6 +73,7 @@ echo "=============================================================="
 echo ""
 
 READY_TARGETS=()
+NEEDS_ETHERSCAN="false"
 for slug in "${TARGETS[@]}"; do
   rpc="$(rpc_for_slug "$slug")"
   jslug="$(json_slug_for "$slug")"
@@ -90,6 +99,7 @@ for slug in "${TARGETS[@]}"; do
     echo "    [WARN] 0 ETH on ${slug} — skipping until funded."
   else
     READY_TARGETS+=("$slug")
+    [[ "$slug" != "robinhood" ]] && NEEDS_ETHERSCAN="true"
   fi
 done
 
@@ -101,42 +111,43 @@ fi
 
 echo ""
 echo "Will deploy to: ${READY_TARGETS[*]}"
-echo "Select authentication method for ${EXPECTED_DEPLOYER}:"
-echo "  [1] Foundry keystore '${KEYSTORE_ACCOUNT}' (default — press Enter)"
-echo "  [2] Enter raw private key in terminal (hidden, memory-only)"
-read -rp "Choice [1/2]: " choice
-choice="${choice:-1}"
+read -rsp "Enter keystore '${KEYSTORE_ACCOUNT}' password (or raw 0x... private key) for ${EXPECTED_DEPLOYER}: " SECRET_INPUT
+echo ""
 
-if [[ "$choice" == "1" ]]; then
-  AUTH_MODE="keystore"
-  read -rsp "Enter password for Foundry keystore '${KEYSTORE_ACCOUNT}': " KS_PASS
-  echo ""
+if [[ "$SECRET_INPUT" =~ ^(0x)?[0-9a-fA-F]{64}$ ]]; then
+  RAW_PK="$SECRET_INPUT"
+  [[ "$RAW_PK" != 0x* ]] && RAW_PK="0x${RAW_PK}"
+  # Try unlocking keystore first only if keystore happens to use a 64-hex password; otherwise use raw key
   PASS_FILE="$(mktemp /tmp/dflf_ks.XXXXXX)"
   chmod 600 "$PASS_FILE"
-  printf '%s' "$KS_PASS" > "$PASS_FILE"
-  unset KS_PASS
-
+  printf '%s' "$SECRET_INPUT" > "$PASS_FILE"
+  KS_ADDR="$(cast wallet address --account "$KEYSTORE_ACCOUNT" --password-file "$PASS_FILE" 2>/dev/null || true)"
+  if [[ -n "$KS_ADDR" && "$(echo "$KS_ADDR" | tr '[:upper:]' '[:lower:]')" == "$(echo "$EXPECTED_DEPLOYER" | tr '[:upper:]' '[:lower:]')" ]]; then
+    AUTH_MODE="keystore"
+    echo "  [OK] Unlocked Foundry keystore '${KEYSTORE_ACCOUNT}' -> ${KS_ADDR}"
+  else
+    rm -f "$PASS_FILE"
+    PASS_FILE=""
+    AUTH_MODE="raw"
+    export PRIVATE_KEY="$RAW_PK"
+    echo "  [OK] Loaded raw private key in memory (will verify against ${EXPECTED_DEPLOYER} in simulation)"
+  fi
+  unset RAW_PK
+else
+  AUTH_MODE="keystore"
+  PASS_FILE="$(mktemp /tmp/dflf_ks.XXXXXX)"
+  chmod 600 "$PASS_FILE"
+  printf '%s' "$SECRET_INPUT" > "$PASS_FILE"
   UNLOCKED="$(cast wallet address --account "$KEYSTORE_ACCOUNT" --password-file "$PASS_FILE")"
   if [[ "$(echo "$UNLOCKED" | tr '[:upper:]' '[:lower:]')" != "$(echo "$EXPECTED_DEPLOYER" | tr '[:upper:]' '[:lower:]')" ]]; then
     echo "[ERROR] Keystore '${KEYSTORE_ACCOUNT}' unlocked ${UNLOCKED}, expected ${EXPECTED_DEPLOYER}" >&2
     exit 1
   fi
-  echo "  [OK] Unlocked keystore '${KEYSTORE_ACCOUNT}' -> ${UNLOCKED}"
-elif [[ "$choice" == "2" ]]; then
-  AUTH_MODE="raw"
-  read -rsp "Enter deployer private key (hidden): " RAW_PK
-  echo ""
-  if [[ "$RAW_PK" != 0x* ]]; then
-    RAW_PK="0x${RAW_PK}"
-  fi
-  export PRIVATE_KEY="$RAW_PK"
-  unset RAW_PK
-else
-  echo "Invalid choice: $choice" >&2
-  exit 1
+  echo "  [OK] Unlocked Foundry keystore '${KEYSTORE_ACCOUNT}' -> ${UNLOCKED}"
 fi
+unset SECRET_INPUT
 
-if [[ -z "${ETHERSCAN_API_KEY:-}" ]]; then
+if [[ "$NEEDS_ETHERSCAN" == "true" && -z "${ETHERSCAN_API_KEY:-}" ]]; then
   read -rsp "Optional: enter ETHERSCAN_API_KEY for Etherscan/Basescan/Arbiscan verification (or press Enter to skip): " ES_KEY
   echo ""
   if [[ -n "$ES_KEY" ]]; then
@@ -145,11 +156,13 @@ if [[ -z "${ETHERSCAN_API_KEY:-}" ]]; then
   unset ES_KEY
 fi
 
-echo ""
-read -rp "Confirm MAINNET broadcast to [${READY_TARGETS[*]}] with treasury ${EXPECTED_TREASURY}? [y/N]: " confirm
-if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
-  echo "Aborted by user."
-  exit 0
+if [[ "$AUTO_YES" != "true" ]]; then
+  echo ""
+  read -rp "Confirm MAINNET broadcast to [${READY_TARGETS[*]}] with treasury ${EXPECTED_TREASURY}? [y/N]: " confirm
+  if [[ "$confirm" != "y" && "$confirm" != "Y" ]]; then
+    echo "Aborted by user."
+    exit 0
+  fi
 fi
 
 run_forge_deploy() {
