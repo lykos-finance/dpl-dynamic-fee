@@ -9,7 +9,7 @@ This document defines the architecture, trust model, per-network compatibility v
 | Component | File | Runtime Size | Custody / State |
 |---|---|---:|---|
 | **Dynamic Fee-LF Hook** (`0x30CC`) | `src/dynamic-fee(slv-V8).sol` | `11,392 B` (`13,184 B` below EIP-170) | ERC-6909 native ETH claims in `PoolManager` awaiting automatic `$100` payout to `immutable treasury`; per-pool `(anchorTick, lastAnchorUpdate)` |
-| **`DynamicFeeLens`** | `src/DynamicFeeLens.sol` | `< 4,500 B` | Stateless, ownerless read-only telemetry helper (`0` storage, `0` funds) |
+| **`DynamicFeeLens`** | `src/DynamicFeeLens.sol` | `10,424 B` (`14,152 B` below EIP-170) | Stateless, ownerless read-only telemetry helper (`0` storage, `0` funds) |
 | **`PoolPriceAligner`** | `src/PoolPriceAligner.sol` | `< 3,500 B` | Stateless pass-through helper for empty-pool price alignment (`0` storage, `0` retained funds) |
 
 ### Immutable Parameters & Zero-Admin Design

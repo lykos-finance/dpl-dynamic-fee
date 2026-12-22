@@ -19,6 +19,15 @@ Reviewer notes for **Dynamic Fee-LF** (`HK-01`) by [lykos.finance](https://lykos
 
 ---
 
+## Live Verified Deployments
+
+| Network | Chain ID | `Dynamic Fee-LF` Hook (`0x30CC`) | `DynamicFeeLens` | Explorer & Sourcify Verification |
+|---|---:|---|---|---|
+| **Ethereum Mainnet** | `1` | `0xC971D348357BDD36FC444045bA96e9494A3970Cc` | — | [Etherscan verified](https://etherscan.io/address/0xC971D348357BDD36FC444045bA96e9494A3970Cc#code) · Uniswap Routing Allowlist approved |
+| **Robinhood Chain** | `4663` | `0x91a21514909bDeB6c44145bA52bf84F7DD62b0cc` | `0x27dDF8Eb658a35870c8171de8A53ea3bbd79c9d1` | [Blockscout](https://robinhoodchain.blockscout.com/address/0x91a21514909bDeB6c44145bA52bf84F7DD62b0cc?tab=contract) · [Sourcify exact match (`62998776`)](https://repo.sourcify.dev/4663/0x91a21514909bDeB6c44145bA52bf84F7DD62b0cc) |
+
+---
+
 ## Verification for Routers and Quoters
 
 1. **1:1 `V4Quoter` & `UniversalRouter` Compatibility:**

@@ -15,7 +15,7 @@ The swap fee follows the market. When the price trades near its recent average, 
 | Network | Chain ID | `Dynamic Fee-LF` Hook (`0x30CC`) | `DynamicFeeLens` | Status / Verification | Active Pool |
 |---|---:|---|---|---|---|
 | **Ethereum Mainnet** | `1` | [`0xC971D348357BDD36FC444045bA96e9494A3970Cc`](https://etherscan.io/address/0xC971D348357BDD36FC444045bA96e9494A3970Cc#code) | — | Live · Etherscan verified · Uniswap Allowlist approved | `ETH/USDC`: `0x95c7db212f8f1ff83671a1c8bd4a931abf419184cd9591c196c4e9d217b8259b` |
-| **Robinhood Chain** | `4663` | *Pending deployment* | *Pending deployment* | Ready (`deployments/robinhood.json`) | — |
+| **Robinhood Chain** | `4663` | [`0x91a21514909bDeB6c44145bA52bf84F7DD62b0cc`](https://robinhoodchain.blockscout.com/address/0x91a21514909bDeB6c44145bA52bf84F7DD62b0cc?tab=contract) | [`0x27dDF8Eb658a35870c8171de8A53ea3bbd79c9d1`](https://robinhoodchain.blockscout.com/address/0x27dDF8Eb658a35870c8171de8A53ea3bbd79c9d1?tab=contract) | Live · [Sourcify exact match](https://repo.sourcify.dev/4663/0x91a21514909bDeB6c44145bA52bf84F7DD62b0cc) & Blockscout verified | — |
 | **Base** | `8453` | *Pending deployment* | *Pending deployment* | Ready (`deployments/base.json`) | — |
 | **Arbitrum One** | `42161` | *Pending deployment* | *Pending deployment* | Ready (`deployments/arbitrum.json`) | — |
 
