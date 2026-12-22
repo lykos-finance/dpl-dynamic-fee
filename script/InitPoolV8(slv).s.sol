@@ -105,7 +105,7 @@ contract InitPoolV8 is Script {
     }
 
     function _planPosition() internal view returns (Position memory p) {
-        // ── Ликвидность на каждую сторону в USDC (6 знаков), диапазон в % от текущей цены ETH ──
+        // Liquidity per side in USDC (6 decimals), range in % around the current ETH price
         uint256 usdcAmount = vm.envOr("LP_USDC_PER_SIDE", uint256(20_000_000)); // $20
         uint256 rangeBelow = vm.envOr("LP_RANGE_BELOW_PCT", uint256(50));
         uint256 rangeAbove = vm.envOr("LP_RANGE_ABOVE_PCT", uint256(100));

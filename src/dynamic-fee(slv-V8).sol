@@ -1,5 +1,13 @@
-// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: BUSL-1.1
 pragma solidity ^0.8.26;
+
+// =============================================================================
+// DynamicFee-LF — Hook for Uniswap v4 with a dynamic fee; formula: https://lykos.finance/docs/part-ii-the-protocol/05-dynamic-fee-hook-hk-01/
+// Built by lykos.finance — Licensed under Business Source License 1.1 (BUSL-1.1)
+//   Website  : https://lykos.finance/
+//   Telegram : https://t.me/LykosFinance
+//   X        : https://x.com/LykosFinance
+// =============================================================================
 
 import {IHooks} from "v4-core/interfaces/IHooks.sol";
 import {Hooks} from "v4-core/libraries/Hooks.sol";

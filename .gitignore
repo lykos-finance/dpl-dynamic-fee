@@ -1,15 +1,22 @@
-# Секреты и ключи
-.env*
+# Secrets and local environment
+.env
+.env.*
+!.env.example
 .*key
 sepolia.txt
 
-# Артефакты сборки и кэш (Foundry / Hardhat)
+# Foundry build artifacts and broadcast logs
 out/
 cache/
 output/
 broadcast/
+deployments/rehearsal-*
 
-# Временные папки и инструменты
-.claude/
+# Local notes, backups, and IDE settings
+*.local.md
+.local/
 trash/
 .scratch/
+.idea/
+.vscode/
+.DS_Store

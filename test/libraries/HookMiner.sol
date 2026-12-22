@@ -2,40 +2,38 @@
 pragma solidity ^0.8.26;
 
 library HookMiner {
-    // Функция поиска соли для майнинга адреса хука
+    /// @notice Mines a CREATE2 salt whose resulting hook address has low 14 bits matching `flags`.
+    ///         Uses in-place memory hashing so memory never expands quadratically when optimizer is disabled.
     function find(
         address deployer,
         uint160 flags,
         bytes memory creationCode,
         bytes memory constructorArgs
-    ) internal pure returns (address, bytes32) {
-        // 1. Собираем полный байт-код: код контракта + аргументы
-        bytes memory bytecode = abi.encodePacked(creationCode, constructorArgs);
-        
-        // 2. Считаем его хеш (именно он влияет на адрес)
-        bytes32 bytecodeHash = keccak256(bytecode);
+    ) internal pure returns (address hookAddress, bytes32 salt) {
+        bytes32 bytecodeHash = keccak256(abi.encodePacked(creationCode, constructorArgs));
 
-        address hookAddress;
-        bytes32 salt;
+        assembly ("memory-safe") {
+            let ptr := mload(0x40)
+            mstore(0x40, add(ptr, 96))
+            // Layout at ptr..ptr+85:
+            //   ptr + 11 : 0xff (1 byte) + deployer (20 bytes) => single 32-byte word at ptr
+            //   ptr + 32 : salt (32 bytes)
+            //   ptr + 64 : bytecodeHash (32 bytes)
+            // Hash range: ptr + 11 for length 85 bytes (1 + 20 + 32 + 32)
+            mstore(ptr, or(shl(160, 0xff), and(deployer, 0xffffffffffffffffffffffffffffffffffffffff)))
+            mstore(add(ptr, 64), bytecodeHash)
 
-        // 3. Перебираем соль (до 10 млн итераций)
-        for (uint256 i = 0; i < 10000000; i++) {
-            salt = bytes32(i);
-            
-            // Вычисляем CREATE2 адрес: hash(0xff + deployer + salt + bytecodeHash)
-            hookAddress = address(uint160(uint256(keccak256(abi.encodePacked(
-                bytes1(0xff),
-                deployer,
-                salt,
-                bytecodeHash
-            )))));
-
-            // 4. Проверяем флаги (последние 14 бит адреса)
-            if (uint160(hookAddress) & 0x3FFF == flags) {
-                return (hookAddress, salt);
+            for { let i := 0 } lt(i, 10000000) { i := add(i, 1) } {
+                mstore(add(ptr, 32), i)
+                let h := keccak256(add(ptr, 11), 85)
+                if eq(and(h, 0x3FFF), flags) {
+                    hookAddress := and(h, 0xffffffffffffffffffffffffffffffffffffffff)
+                    salt := i
+                    break
+                }
             }
         }
-        
-        revert("HookMiner: Could not find salt. Increase loop limit.");
+
+        require(hookAddress != address(0) && (uint160(hookAddress) & 0x3FFF == flags), "HookMiner: Could not find salt");
     }
 }

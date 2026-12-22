@@ -5,6 +5,9 @@ libs = ["lib"]
 solc = "0.8.26"
 evm_version = "cancun"
 
+fs_permissions = [
+    { access = "read-write", path = "./deployments" }
+]
 
 remappings = [
     "forge-std/=lib/forge-std/src/",
@@ -13,9 +16,19 @@ remappings = [
     "solady/=lib/solady/src/"
 ]
 
-# Only VolatilityGuardHookV8 and its scripts: the other contracts have their own missing dependencies
+# Skip experimental V9 files (uninstalled solady dependency) so Dynamic Fee-LF builds cleanly by default
+skip = [
+    "src/dynamic-fee(slv-V9).sol",
+    "script/*V9*",
+    "test/*V9*",
+]
+
+# Legacy v8 profile alias kept for backwards compatibility
 [profile.v8]
 skip = [
+    "src/dynamic-fee(slv-V9).sol",
+    "script/*V9*",
+    "test/*V9*",
     "script/Deploy(*",
     "script/DeploySwap*",
     "script/DeployArb*",
@@ -45,3 +58,12 @@ skip = [
     "test/ArbExecutor*",
     "test/mocks/**",
 ]
+
+[rpc_endpoints]
+ethereum          = "https://ethereum-rpc.publicnode.com"
+robinhood         = "https://rpc.mainnet.chain.robinhood.com"
+base              = "https://base-rpc.publicnode.com"
+arbitrum          = "https://arbitrum-one-rpc.publicnode.com"
+robinhood_testnet = "https://rpc.testnet.chain.robinhood.com"
+base_sepolia      = "https://base-sepolia-rpc.publicnode.com"
+arbitrum_sepolia  = "https://arbitrum-sepolia-rpc.publicnode.com"
